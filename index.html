@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>豆包语音交互演示</title>
+<style>
+:root {
+  --bg:#F5FAFF;--bg2:#FFFFFF;--ink:#0B1220;--muted:#7E8896;--rule:#DDE8F5;
+  --accent:#1E9BFF;--accent2:#B9E7FF;--blue-soft:#EAF7FF;--blue-panel:#32A9F7;
+  --glass:#FFFFFFCC;--glass-strong:#FFFFFFE8;--danger:#F35F69;--danger-soft:#FFECEF;
+  --shadow:#0A3E7A1F;--shadow-strong:#0A3E7A33;
+  --font-main:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--font-main);color:var(--ink);
+  background:radial-gradient(circle at 12% 6%,color-mix(in srgb,var(--accent2) 48%,transparent),transparent 34%),
+             radial-gradient(circle at 88% 10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 28%),
+             linear-gradient(180deg,var(--bg),var(--blue-soft));
+  padding:20px 12px;
+}
+.header{text-align:center;margin-bottom:20px}
+.header h1{font-size:22px;letter-spacing:-0.03em;margin-bottom:6px}
+.header p{font-size:13px;color:var(--muted);line-height:1.5}
+.phone{
+  width:min(430px,92vw);aspect-ratio:430/932;position:relative;overflow:hidden;
+  border-radius:44px;background:var(--bg2);
+  box-shadow:0 26px 86px var(--shadow-strong),inset 0 0 0 1px var(--rule);
+  user-select:none;touch-action:none;
+}
+.app-header{
+  position:absolute;inset:0 0 auto;height:98px;
+  display:grid;grid-template-columns:54px 1fr 100px;align-items:center;
+  padding:18px 18px 0;background:var(--bg2);z-index:5;
+}
+.icon-button{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink)}
+.title{text-align:center;line-height:1.22}
+.title strong{display:block;font-size:17px;font-weight:700}
+.title span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.header-actions{display:flex;justify-content:flex-end;gap:8px}
+.blank-area{position:absolute;inset:98px 0 180px;background:radial-gradient(circle at 50% 85%,color-mix(in srgb,var(--accent2) 18%,transparent),transparent 35%),var(--bg2)}
+.chips{position:absolute;left:14px;right:14px;bottom:88px;display:flex;gap:8px;overflow:hidden;z-index:8;transition:transform .28s ease,opacity .28s ease}
+.chip{flex:0 0 auto;height:40px;padding:0 13px;display:inline-flex;align-items:center;gap:8px;border-radius:10px;border:1px solid var(--rule);background:var(--glass-strong);color:var(--ink);font-size:14px;font-weight:700;backdrop-filter:blur(18px)}
+.input-bar{position:absolute;left:14px;right:14px;bottom:28px;height:62px;display:grid;grid-template-columns:54px 1fr 92px;align-items:center;padding:0 12px;border-radius:18px;background:var(--glass-strong);border:1px solid var(--rule);box-shadow:0 10px 24px var(--shadow);backdrop-filter:blur(22px);z-index:12;transition:transform .28s ease,opacity .28s ease}
+.hold{height:52px;border:0;border-radius:16px;background:transparent;color:var(--ink);font:700 18px var(--font-main);cursor:pointer;touch-action:none}
+.right-tools{display:flex;justify-content:flex-end;gap:8px}
+.round-tool{width:38px;height:38px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%;color:var(--ink);background:transparent}
+.home-indicator{position:absolute;left:50%;bottom:8px;width:156px;height:5px;border-radius:999px;background:var(--ink);transform:translateX(-50%);z-index:30}
+.voice-layer{position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .26s ease}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg2) 70%,transparent),color-mix(in srgb,var(--accent) 10%,var(--bg2)));opacity:.88;backdrop-filter:blur(14px)}
+.bottom-glass{position:absolute;left:-48px;right:-48px;bottom:-72px;height:270px;border-radius:50% 50% 0 0/26% 26% 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--glass-strong) 72%,transparent),color-mix(in srgb,var(--accent2) 38%,var(--bg2)));border-top:1px solid color-mix(in srgb,var(--bg2) 82%,transparent);box-shadow:inset 0 1px 0 var(--glass-strong),0 -18px 56px var(--shadow);backdrop-filter:blur(24px)}
+.arc{position:absolute;left:46px;right:46px;bottom:112px;height:120px;border-radius:50%;border-top:34px solid color-mix(in srgb,var(--ink) 20%,transparent);transform:scaleX(1.22)}
+.action-zone{position:absolute;width:164px;height:72px;bottom:142px;display:grid;place-items:center;border-radius:999px;font-size:18px;font-weight:700;letter-spacing:.02em;backdrop-filter:blur(22px);transform:rotate(var(--angle));transition:background .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
+.cancel-zone{left:-8px;--angle:-9deg;background:color-mix(in srgb,var(--bg2) 48%,transparent);color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.convert-zone{right:-8px;--angle:9deg;background:color-mix(in srgb,var(--bg2) 48%,transparent);color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.audio-label{position:absolute;left:0;right:0;bottom:84px;text-align:center;color:color-mix(in srgb,var(--ink) 60%,transparent);font-size:18px}
+.gesture-copy{position:absolute;left:0;right:0;bottom:238px;text-align:center;color:color-mix(in srgb,var(--ink) 86%,transparent);font-size:18px;font-weight:600;z-index:6;transition:transform .22s ease,opacity .22s ease}
+.bubble{position:absolute;min-height:94px;border-radius:18px;display:grid;place-items:center;box-shadow:0 18px 40px var(--shadow);transition:all .28s cubic-bezier(.2,.8,.2,1)}
+.bubble::after{content:"";position:absolute;bottom:-13px;width:26px;height:26px;background:inherit;border-radius:6px;transform:rotate(45deg)}
+.send-bubble{width:214px;left:108px;top:462px;color:var(--accent);background:color-mix(in srgb,var(--accent2) 36%,var(--glass-strong));border:1px solid color-mix(in srgb,var(--accent2) 70%,var(--rule))}
+.send-bubble::after{left:94px}
+.cancel-bubble{width:116px;left:36px;top:484px;background:color-mix(in srgb,var(--danger) 90%,var(--bg2));color:var(--danger-soft)}
+.cancel-bubble::after{left:42px}
+.convert-bubble{width:374px;left:28px;top:462px;justify-content:stretch;background:color-mix(in srgb,var(--accent2) 42%,var(--glass-strong));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent2) 70%,var(--rule))}
+.convert-bubble::after{right:48px}
+.cursor-line{position:absolute;left:28px;width:3px;height:36px;border-radius:999px;background:color-mix(in srgb,var(--accent) 52%,transparent)}
+.wave{display:flex;align-items:center;justify-content:center;gap:3px;height:64px}
+.wave i{display:block;width:3px;height:calc(10px + var(--h,0)*1px);min-height:7px;border-radius:999px;background:currentColor;opacity:.62;transition:height .08s linear,opacity .08s linear}
+.wave i:nth-child(1){--h:5}.wave i:nth-child(2){--h:12}.wave i:nth-child(3){--h:20}.wave i:nth-child(4){--h:14}.wave i:nth-child(5){--h:28}.wave i:nth-child(6){--h:38}.wave i:nth-child(7){--h:24}.wave i:nth-child(8){--h:34}.wave i:nth-child(9){--h:18}.wave i:nth-child(10){--h:30}.wave i:nth-child(11){--h:16}.wave i:nth-child(12){--h:26}.wave i:nth-child(13){--h:11}.wave i:nth-child(14){--h:20}.wave i:nth-child(15){--h:8}
+[data-state="send"] .voice-layer,[data-state="cancel"] .voice-layer,[data-state="convert"] .voice-layer{opacity:1}
+[data-state="send"] .chips,[data-state="send"] .input-bar,[data-state="cancel"] .chips,[data-state="cancel"] .input-bar,[data-state="convert"] .chips,[data-state="convert"] .input-bar{opacity:0;transform:translateY(24px)}
+[data-state="cancel"] .cancel-zone{background:var(--glass-strong);color:var(--ink);box-shadow:0 16px 44px var(--shadow-strong);transform:rotate(-9deg) translateY(-18px) scale(1.08)}
+[data-state="cancel"] .gesture-copy{color:var(--danger);transform:translate(-112px,-50px) rotate(-8deg)}
+[data-state="convert"] .convert-zone{background:var(--glass-strong);color:var(--ink);box-shadow:0 16px 44px var(--shadow-strong);transform:rotate(9deg) translateY(-18px) scale(1.08)}
+[data-state="convert"] .gesture-copy{color:var(--accent);transform:translate(110px,-50px) rotate(8deg)}
+[data-state="send"] .send-only,[data-state="cancel"] .cancel-only,[data-state="convert"] .convert-only{display:grid}
+.send-only,.cancel-only,.convert-only{display:none}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.small-svg{width:20px;height:20px}
+.hint-bar{margin-top:16px;padding:12px 20px;border-radius:16px;background:var(--blue-soft);color:color-mix(in srgb,var(--ink) 76%,var(--accent));font-size:13px;line-height:1.5;text-align:center;max-width:min(430px,92vw)}
+@media(max-width:480px){
+  .phone{width:100%;border-radius:0;box-shadow:none}
+  .header h1{font-size:18px}
+  .header p{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>豆包语音交互演示</h1>
+  <p>长按"按住说话"开始，拖到左侧取消，拖到右侧转文字</p>
+</div>
+<div class="phone demo-phone" data-demo data-state="idle">
+  <div class="app-header">
+    <button class="icon-button" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <div class="title"><strong>新对话</strong><span>内容由人工智能生成</span></div>
+    <div class="header-actions">
+      <button class="icon-button" aria-label="电话"><svg viewBox="0 0 24 24"><path d="M7 5c1.2 4.8 4.2 8.4 9 10l2.3-2.2 3.2 2.1c-.5 2.7-2.2 4.1-5 4.1C9.6 19 5 14.1 5 7.5 5 5.2 6.4 3.6 9.1 3.1L11 6.5 8.8 8.3"/></svg></button>
+      <button class="icon-button" aria-label="静音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L9.8 7.5"/><path d="M18 9.5 21 13"/><path d="m21 9.5-3 3.5"/><path d="M3 3l18 18"/></svg></button>
+    </div>
+  </div>
+  <div class="blank-area"></div>
+  <div class="chips">
+    <span class="chip"><svg class="small-svg" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-13h-6z"/></svg>快速</span>
+    <span class="chip"><svg class="small-svg" viewBox="0 0 24 24"><path d="M12 2 14.8 9.2 22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z"/></svg>智能创作</span>
+    <span class="chip"><svg class="small-svg" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>照片动起来</span>
+    <span class="chip"><svg class="small-svg" viewBox="0 0 24 24"><path d="M4 6.5C6.8 4.8 9.5 4.8 12 6.5c2.5-1.7 5.2-1.7 8 0v12c-2.8-1.7-5.5-1.7-8 0-2.5-1.7-5.2-1.7-8 0z"/><path d="M12 6.5v12"/></svg>豆包爱学</span>
+  </div>
+  <div class="input-bar">
+    <span class="icon-button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M9 6.5 10.2 4h3.6L15 6.5"/><path d="M9.5 13a2.5 2.5 0 0 0 5 0"/></svg></span>
+    <button class="hold" data-hold>按住说话</button>
+    <div class="right-tools">
+      <span class="round-tool"><svg class="small-svg" viewBox="0 0 24 24"><path d="M8 6h.1M12 6h.1M16 6h.1M8 10h.1M12 10h.1M16 10h.1M8 14h.1M12 14h.1M16 14h.1"/><circle cx="12" cy="12" r="9"/></svg></span>
+      <span class="round-tool"><svg class="small-svg" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+    </div>
+  </div>
+  <div class="home-indicator"></div>
+  <div class="voice-layer">
+    <div class="scrim"></div>
+    <div class="send-only bubble send-bubble"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="cancel-only bubble cancel-bubble"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="convert-only bubble convert-bubble"><span class="cursor-line"></span><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="bottom-glass"></div><div class="arc"></div>
+    <div class="gesture-copy send-only">松手发送</div>
+    <div class="gesture-copy cancel-only">松手取消</div>
+    <div class="gesture-copy convert-only">松手编辑文字</div>
+    <div class="action-zone cancel-zone" data-zone="cancel">取消</div>
+    <div class="action-zone convert-zone" data-zone="convert">转文字</div>
+    <div class="audio-label">语音</div>
+  </div>
+</div>
+<div class="hint-bar" data-hint>长按底部按钮开始，拖到左侧取消，拖到右侧转文字</div>
+<script>
+(function(){
+  var demo=document.querySelector('[data-demo]');
+  var holdButton=document.querySelector('[data-hold]');
+  var cancelZone=document.querySelector('[data-zone="cancel"]');
+  var convertZone=document.querySelector('[data-zone="convert"]');
+  var hint=document.querySelector('[data-hint]');
+  var bars=Array.from(document.querySelectorAll('.demo-phone .wave i'));
+  var active=false,audioContext=null,analyser=null,dataArray=null,raf=null,pointerId=null;
+  function setState(s){
+    demo.dataset.state=s;
+    var t={'idle':'长按底部按钮开始，拖到左侧取消，拖到右侧转文字','send':'当前：松手发送','cancel':'当前：松手取消','convert':'当前：松手转文字'};
+    hint.textContent=t[s]||t.idle;
+  }
+  function levelFromFallback(){return 0.25+Math.random()*0.72}
+  function getMicLevel(){
+    if(!analyser||!dataArray)return levelFromFallback();
+    analyser.getByteTimeDomainData(dataArray);
+    var sum=0;
+    for(var i=0;i<dataArray.length;i++){var v=(dataArray[i]-128)/128;sum+=v*v}
+    var rms=Math.sqrt(sum/dataArray.length);
+    return Math.min(1,Math.max(0.18,rms*8));
+  }
+  function startAudioMeter(){
+    if(!navigator.mediaDevices||audioContext)return;
+    try{
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+        audioContext=new(window.AudioContext||window.webkitAudioContext)();
+        var source=audioContext.createMediaStreamSource(stream);
+        analyser=audioContext.createAnalyser();analyser.fftSize=256;
+        dataArray=new Uint8Array(analyser.frequencyBinCount);
+        source.connect(analyser);
+      }).catch(function(){audioContext=null;analyser=null;dataArray=null});
+    }catch(e){audioContext=null;analyser=null;dataArray=null}
+  }
+  function animateWave(){
+    if(!active)return;
+    var level=getMicLevel();
+    bars.forEach(function(bar,index){
+      var center=1-Math.abs(index-(bars.length-1)/2)/((bars.length-1)/2);
+      var jitter=0.65+Math.random()*0.55;
+      var height=8+level*(18+center*38)*jitter;
+      bar.style.height=Math.max(7,Math.min(60,height))+'px';
+      bar.style.opacity=(0.45+level*0.55)+'';
+    });
+    raf=requestAnimationFrame(animateWave);
+  }
+  function pointInElement(x,y,el){
+    var r=el.getBoundingClientRect();
+    return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  }
+  function updateFromPointer(e){
+    if(!active)return;
+    if(pointInElement(e.clientX,e.clientY,cancelZone))setState('cancel');
+    else if(pointInElement(e.clientX,e.clientY,convertZone))setState('convert');
+    else setState('send');
+  }
+  function startPress(e){
+    e.preventDefault();pointerId=e.pointerId;
+    holdButton.setPointerCapture(pointerId);
+    active=true;setState('send');startAudioMeter();
+    cancelAnimationFrame(raf);animateWave();
+  }
+  function endPress(){
+    if(!active)return;active=false;cancelAnimationFrame(raf);
+    bars.forEach(function(b){b.style.height='';b.style.opacity=''});
+    setState('idle');
+  }
+  holdButton.addEventListener('pointerdown',startPress);
+  holdButton.addEventListener('pointermove',updateFromPointer);
+  holdButton.addEventListener('pointerup',endPress);
+  holdButton.addEventListener('pointercancel',endPress);
+})();
+</script>
+</body>
+</html>
